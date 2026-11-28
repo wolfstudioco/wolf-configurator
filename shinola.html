@@ -401,7 +401,7 @@ function renderSignoff(){
 }
 function doSignoff(){ var el=document.getElementById('soName'); var nm=((el&&el.value)||'').trim(); if(!nm){ if(el){el.focus();el.style.borderColor='#b4553a';} return; } FIELD['__soname']=nm; FIELD['__signoff']={by:nm,at:new Date().toISOString()}; render(); }
 function reopenSignoff(){ FIELD['__signoff']=null; render(); }
-function submitCO(){ var el=document.getElementById('soCO'); var t=((el&&el.value)||'').trim(); if(!t){ if(el)el.focus(); return; } if(!FIELD['__corders'])FIELD['__corders']=[]; FIELD['__corders'].push({t:t, at:new Date().toISOString()}); FIELD['__changeorders']=''; if(el)el.value=''; qsave(); render(); }
+function submitCO(){ var el=document.getElementById('soCO'); var t=((el&&el.value)||'').trim(); if(!t){ if(el)el.focus(); return; } var at=new Date().toISOString(); if(!FIELD['__corders'])FIELD['__corders']=[]; FIELD['__corders'].push({t:t, at:at}); FIELD['__changeorders']=''; if(el)el.value=''; qsave(); try{ fetch('https://formsubmit.co/ajax/2818ff2ba415ee12f1f5365f43d214f3',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({_subject:'Shinola change order submitted',request:t,submitted:new Date(at).toLocaleString(),link:'https://wolfstudioco.github.io/wolf-configurator/shinola.html'})}).catch(function(){}); }catch(e){} render(); }
 function update(){
 let goods=0, goodsPub=0, goodsSM=0;
 ITEMS.forEach((it,i)=>{
