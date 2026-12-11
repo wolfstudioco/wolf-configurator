@@ -31,7 +31,8 @@ async function load(){
  const files=(await r.json()).filter(f=>/\.json$/.test(f.name)&&!f.name.startsWith('_'));
  if(!files.length){el.innerHTML='<p class="empty">No submissions yet.</p>';return}
  const recs=await Promise.all(files.map(f=>fetch(PUB+encodeURIComponent(f.name)).then(x=>x.json()).catch(()=>null)));
- el.innerHTML=recs.filter(r=>r&&!(r.contact&&r.contact.email==='test@wolf.invalid')).map(s=>{const c=s.contact||{},d=new Date(s.submitted);
+ const real=recs.filter(r=>r&&!(r.contact&&r.contact.email==='test@wolf.invalid'));if(!real.length){el.innerHTML='<p class="empty">No submissions yet.</p>';return}
+ el.innerHTML=real.map(s=>{const c=s.contact||{},d=new Date(s.submitted);
   const img=/^https:\/\//.test(s.image||'')?s.image:'';
   return `<article class="card">${img?`<a href="${esc(img)}"><img src="${esc(img)}" alt="Submitted floor plan"></a>`:'<div></div>'}<div class="info">
   <h2>${esc(c.co||c.name)}</h2><div class="mu">${esc(c.name)} · ${d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})} ${d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}</div>
