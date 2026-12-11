@@ -35,7 +35,7 @@ async function load(){
  el.innerHTML=real.map(s=>{const c=s.contact||{},d=new Date(s.submitted);
   const img=/^https:\/\//.test(s.image||'')?s.image:'';
   return `<article class="card">${img?`<a href="${esc(img)}"><img src="${esc(img)}" alt="Submitted floor plan"></a>`:'<div></div>'}<div class="info">
-  <h2>${esc(c.co||c.name)}</h2><div class="mu">${esc(c.name)} · ${d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})} ${d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}</div>
+  <h2>${esc(s.project?s.project+(c.co&&c.co!==s.project?' · '+c.co:''):(c.co||c.name))}</h2><div class="mu">${esc(c.name)} · ${d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})} ${d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}</div>
   <div class="links">${c.email?`<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`:''}${c.phone?`<a href="tel:${esc(c.phone)}">${esc(c.phone)}</a>`:''}</div>
   <div class="kp"><div><b>${+s.seats||0}</b>seats</div><div><b>${+s.tables||0}</b>tables</div><div><b>${+s.pieces||0}</b>pieces</div></div>
   <table>${(s.quantities||[]).map(q=>`<tr><td>${esc(q.item)}</td><td>${q.unit==='LF'?(+q.qty).toFixed(1)+' LF':+q.qty}</td></tr>`).join('')}</table>
