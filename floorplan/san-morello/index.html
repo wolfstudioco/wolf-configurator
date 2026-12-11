@@ -38,12 +38,12 @@ header{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:9px 14p
   <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18.5" fill="none" stroke="currentColor" stroke-width="2"/><text x="20" y="21.5" text-anchor="middle" dominant-baseline="central" font-family="Rajdhani,sans-serif" font-weight="700" font-size="20" fill="currentColor">W</text></svg><div>WOLF<small>Floor planner</small></div></div>
   <div class="tools">
     <button id="bUp">Upload plan</button>
-    <button id="bScale">Set scale</button>
+    <button id="bScale" title="Drag along a wall you know the length of, then type its real length">Size the plan</button>
     <button id="bMeas">Measure</button>
     <button id="bWalk" title="Show clear walkway widths between pieces">Walkways</button>
     <span class="sep"></span>
     <button id="bSnap" class="on" title="Snap to 3 inch grid (hold Alt to bypass)">Snap</button>
-    <button id="bFit">Fit</button>
+    <button id="bFit">See whole plan</button>
     <button id="bUndo" title="Ctrl+Z">Undo</button>
     <button id="bRedo" title="Ctrl+Shift+Z">Redo</button>
     <span class="sep"></span>
@@ -371,8 +371,8 @@ $('#insp').addEventListener('change',e=>{const a=e.target.dataset.a;const L=selI
 function done(){save();insp();req()}
 
 function planBox(){const el=$('#planbox');
- if(!plan){el.innerHTML=`<h4>Floor plan</h4><p class="mu">Upload a PDF or image of the plan, then set the scale against one known dimension.</p><button class="pri full" data-p="up">Upload plan</button>`;return}
- el.innerHTML=`<h4>Floor plan</h4><p>${plan.cal?'Scale set':'<b style="color:var(--bad)">Scale not set yet</b> — sized at a guess'}</p><button class="full" data-p="scale">Set scale</button><h4>Plan opacity</h4><input type="range" id="op" min="0.15" max="1" step="0.05" value="${plan.op}"><div class="row2"><button data-p="up">Replace plan</button><button data-p="rm">Remove plan</button></div>`}
+ if(!plan){el.innerHTML=`<h4>Floor plan</h4><p class="mu">Upload a PDF or image of the plan, then use Size the plan on one wall you know the length of.</p><button class="pri full" data-p="up">Upload plan</button>`;return}
+ el.innerHTML=`<h4>Floor plan</h4><p>${plan.cal?'Plan is sized to real dimensions':'<b style="color:var(--bad)">Plan not sized yet</b> — use Size the plan so furniture shows at true size'}</p><button class="full" data-p="scale">Size the plan</button><h4>Plan opacity</h4><input type="range" id="op" min="0.15" max="1" step="0.05" value="${plan.op}"><div class="row2"><button data-p="up">Replace plan</button><button data-p="rm">Remove plan</button></div>`}
 $('#planbox').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const p=b.dataset.p;
  if(p==='up')$('#fPlan').click();if(p==='scale')setMode('scale');
  if(p==='rm')ask('<h3>Remove the floor plan?</h3><p class="mu">Furniture stays where it is.</p>','Remove',()=>{plan=null;room=false;renderPlan();save();req()})});
