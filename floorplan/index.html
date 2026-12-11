@@ -66,6 +66,10 @@ header{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:9px 14p
 .pc{display:flex;flex-direction:column;align-items:center;gap:2px;height:auto;min-height:88px;padding:8px 4px 6px;touch-action:none;white-space:normal;text-align:center;line-height:1.05}
 .pc svg{width:52px;height:44px;overflow:visible}
 .pc b{font-size:14px}.pc span{font-size:12.5px;color:var(--mu);font-weight:500}
+.mode{position:sticky;top:-10px;z-index:2;background:var(--panel);margin:-10px -10px 8px;padding:10px 10px 8px;border-bottom:1px solid var(--line)}
+.mode p{margin:0 2px 6px;font-size:13px;color:var(--mu)}.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px}.seg button{min-height:42px}
+.seg button[data-m=ex].on{background:#86867f;border-color:#86867f;color:#fff}
+@media(max-width:860px){.mode{position:static;margin:0;border:0;padding:0;flex:none;width:170px}}
 .ghost{position:fixed;z-index:20;pointer-events:none;padding:4px 10px;border-radius:5px;background:var(--ink);color:var(--panel);font-weight:600;font-size:14px;transform:translate(-50%,-140%)}
 </style>
 <aside class="lib" id="lib" aria-label="Furniture library"></aside>
@@ -100,6 +104,7 @@ header{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:9px 14p
 .big div{border:1px solid var(--line);border-radius:6px;padding:8px 10px}
 .big b{display:block;font-size:30px;line-height:1;font-weight:700}.big span{font-size:13px;color:var(--mu)}
 .big div:first-child{background:var(--ink);color:var(--panel);border-color:var(--ink)}.big div:first-child span{color:inherit;opacity:.7}
+.exh{display:flex;align-items:center;gap:6px}.exh::before{content:'';width:14px;height:10px;border:1.5px dashed #86867f;background:#ececea;border-radius:2px}.exr td{color:var(--mu)}
 .sub{margin-top:12px;min-height:46px;font-size:17px}
 .warn{color:var(--bad);font-weight:600;font-size:15px;min-height:0}
 table{width:100%;border-collapse:collapse;font-size:15px}td{padding:4px 0;border-bottom:1px solid var(--line)}td+td{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;padding-left:8px}
@@ -119,7 +124,7 @@ input[type=range]{width:100%;accent-color:var(--ink)}
     <p class="warn" id="sWarn"></p>
   </section>
   <section id="insp"></section>
-  <section><h4>Quantities</h4><table id="sList"></table><button class="pri full sub" id="bSend2">Submit to Wolf</button></section>
+  <section><h4>New — for Wolf to make</h4><table id="sList"></table><h4 class="exh">Existing — already in the space</h4><table id="sEx"></table><button class="pri full sub" id="bSend2">Submit to Wolf</button></section>
   <section id="planbox"></section>
 </aside>
 </div>
@@ -321,7 +326,9 @@ function stats(bad){let S=0,T=0;items.forEach(o=>{S+=seats(o);if(D[o.t].g==='Tab
  $('#sSeats').textContent=S;$('#sTables').textContent=T;$('#sPieces').textContent=items.length;
  $('#sWarn').textContent=bad.size?`${bad.size} pieces overlap — shown in red`:'';
  const rows=qtys(),sig=JSON.stringify(rows);if(sig===lastSig)return;lastSig=sig;
- $('#sList').innerHTML=rows.length?rows.map(r=>`<tr><td>${r.item}</td><td>${qtyTxt(r)}</td></tr>`).join(''):'<tr><td class="mu">Nothing placed yet</td></tr>'}
+ const nw=rows.filter(r=>!r.item.startsWith('Existing · ')),ex=rows.filter(r=>r.item.startsWith('Existing · '));
+ $('#sList').innerHTML=nw.length?nw.map(r=>`<tr><td>${esc(r.item)}</td><td>${qtyTxt(r)}</td></tr>`).join(''):'<tr><td class="mu">Nothing new placed yet</td></tr>';
+ $('#sEx').innerHTML=ex.length?ex.map(r=>`<tr class="exr"><td>${esc(r.item.slice(11))}</td><td>${qtyTxt(r)}</td></tr>`).join(''):'<tr><td class="mu">Switch the library to Existing to mark what\'s already there</td></tr>'}
 
 /* ---------- inspector ---------- */
 
@@ -332,7 +339,7 @@ function insp(){const L=selItems(),el=$('#insp');
  if(one)h+=`<p class="mu">${fmt(Wd(one))} × ${fmt(Dd(one))} · ${Math.round(one.r)}° · ${seats(one)} seats</p>`;
  h+=`<h4>Rotate</h4><div class="row4">${[-90,-15,15,90].map(a=>`<button data-a="rot" data-v="${a}">${a>0?'+':'−'}${Math.abs(a)}°</button>`).join('')}</div>`;
  if(L.some(hasCh))h+=`<label class="chk"><input type="checkbox" data-a="ch" ${L.filter(hasCh).every(o=>o.ch!==false)?'checked':''}> Show chairs / stools</label>`;
- h+=`<label class="chk"><input type="checkbox" data-a="ex" ${L.every(o=>o.ex)?'checked':''}> Already in the space</label>`;
+ h+=`<label class="chk"><input type="checkbox" data-a="ex" ${L.every(o=>o.ex)?'checked':''}> Existing — already in the space</label>`;
  if(one&&d.k==='cust'){const W=Wd(one),H=Dd(one);h+=`<div class="frm2"><label>Name<input type="text" data-a="cu" id="cuN" value="${esc(one.nm||'')}"></label>
   <div class="fld"><span>Width</span><input type="number" data-a="cu" id="cuWf" value="${Math.floor(W/12)}" min="0"><span>ft</span><input type="number" data-a="cu" id="cuWi" value="${Math.round(W%12)}" min="0" max="11"><span>in</span></div>
   ${one.sh==='round'?'':`<div class="fld"><span>Depth</span><input type="number" data-a="cu" id="cuDf" value="${Math.floor(H/12)}" min="0"><span>ft</span><input type="number" data-a="cu" id="cuDi" value="${Math.round(H%12)}" min="0" max="11"><span>in</span></div>`}
@@ -362,7 +369,7 @@ $('#planbox').addEventListener('input',e=>{if(e.target.id==='op'&&plan){plan.op=
 
 /* ---------- actions ---------- */
 function centerW(){const r=cv.getBoundingClientRect();return{x:view.x+r.width/2/view.k,y:view.y+r.height/2/view.k}}
-function add(t,x,y,free,extra){if(!D[t])return;mark();const o={id:nid++,t,x:sn(x),y:sn(y),r:0,...(extra||{})};if(D[t].rs)o.w=D[t].w;
+function add(t,x,y,free,extra){if(!D[t])return;mark();const o={id:nid++,t,x:sn(x),y:sn(y),r:0,...(placeEx?{ex:true}:{}),...(extra||{})};if(D[t].rs)o.w=D[t].w;
  if(!free){const ob=items.map(obb),x0=o.x,y0=o.y;for(let i=0,a=0;i<400&&ob.some(q=>clash(obb(o),q));i++){a+=.6;const r=12*Math.sqrt(i+1)*2;o.x=sn(x0+r*Math.cos(a));o.y=sn(y0+r*Math.sin(a))}}
  items.push(o);sel=new Set([o.id]);done()}
 function rotSel(a){const L=selItems();if(!L.length)return;mark();const cx=L.reduce((s,o)=>s+o.x,0)/L.length,cy=L.reduce((s,o)=>s+o.y,0)/L.length,c=Math.cos(a*PI/180),s=Math.sin(a*PI/180);
@@ -422,9 +429,10 @@ $('#zOut').onclick=()=>{const r=cv.getBoundingClientRect();zoomAt(.8,r.width/2,r
 
 /* ---------- library ---------- */
 const groups={};Object.entries(D).forEach(([t,d])=>{if(!d.hide)(groups[d.g]=groups[d.g]||[]).push(t)});
-$('#lib').innerHTML=Object.entries(groups).map(([g,ts])=>`<h4>${g}</h4><div class="grp">${ts.map(t=>{const d=D[t],o={t,x:0,y:0,r:0},[hw,hd]=ext(o),m=Math.max(hw,hd)+2;
+$('#lib').innerHTML=`<div class="mode"><p>What are you placing?</p><div class="seg" id="seg"><button data-m="new" class="on">New</button><button data-m="ex">Existing</button></div></div>`+Object.entries(groups).map(([g,ts])=>`<h4>${g}</h4><div class="grp">${ts.map(t=>{const d=D[t],o={t,x:0,y:0,r:0},[hw,hd]=ext(o),m=Math.max(hw,hd)+2;
  return `<button class="pc" data-t="${t}"><svg viewBox="${-m} ${-m} ${2*m} ${2*m}">${body(o)}</svg><b>${d.n}</b><span>${d.s}</span></button>`}).join('')}</div>`).join('')+`<h4>Custom</h4><div class="grp"><button class="pc" id="bCust"><svg viewBox="-22 -22 44 44"><rect class="pl" x="-18" y="-14" width="36" height="28"/></svg><b>Custom size</b><span>Any size, or existing</span></button></div>`;
-let pd=null,ghost=null;
+let pd=null,ghost=null,placeEx=false;
+$('#lib').addEventListener('click',e=>{const b=e.target.closest('#seg button');if(!b)return;placeEx=b.dataset.m==='ex';$('#seg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));toast(placeEx?'Placing existing pieces — already in the space, drawn grey':'Placing new pieces — for Wolf to make')});
 $('#lib').addEventListener('pointerdown',e=>{const b=e.target.closest('.pc[data-t]');if(!b)return;pd={t:b.dataset.t,x:e.clientX,y:e.clientY,touch:e.pointerType==='touch'}});
 addEventListener('pointermove',e=>{if(!pd)return;if(!ghost){if(Math.hypot(e.clientX-pd.x,e.clientY-pd.y)<8)return;if(pd.touch&&Math.abs(e.clientY-pd.y)<Math.abs(e.clientX-pd.x))return;
   ghost=document.createElement('div');ghost.className='ghost';ghost.textContent=D[pd.t].n+' · '+D[pd.t].s;document.body.appendChild(ghost)}
@@ -521,7 +529,7 @@ async function sendNow(){who={name:$('#fN').value.trim(),co:$('#fC').value.trim(
  try{const id=new Date().toISOString().replace(/[:.]/g,'-')+'-'+Math.random().toString(36).slice(2,8);
   const put=async(path,body,type)=>{const r=await fetch(`${SUPA}/storage/v1/object/approvals/floorplans/${path}`,{method:'POST',headers:{apikey:SKEY,Authorization:'Bearer '+SKEY,'Content-Type':type},body});if(!r.ok)throw new Error(r.status)};
   await put(id+'.jpg',await makeImg('image/jpeg',.85),'image/jpeg');
-  const rec={id,project:P?P.name:'',submitted:new Date().toISOString(),contact:who,seats:+$('#sSeats').textContent,tables:+$('#sTables').textContent,pieces:items.length,quantities:qtys(),
+  const rec={id,project:P?P.name:'',submitted:new Date().toISOString(),contact:who,seats:+$('#sSeats').textContent,tables:+$('#sTables').textContent,pieces:items.length,quantities:qtys(),newItems:qtys().filter(r=>!r.item.startsWith('Existing · ')),existingItems:qtys().filter(r=>r.item.startsWith('Existing · ')).map(r=>({...r,item:r.item.slice(11)})),
    image:`${SUPA}/storage/v1/object/public/approvals/floorplans/${id}.jpg`,layout:{v:2,items,room,plan:plan?{w:plan.w,h:plan.h,s:plan.s}:null}};
   await put(id+'.json',JSON.stringify(rec),'application/json');
   note(`<h3>Sent</h3><p>Thanks, ${esc(who.name.split(' ')[0])}. Wolf has your layout and quantities and will be in touch.</p>`)}
@@ -534,7 +542,7 @@ $('#lib').addEventListener('click',e=>{if(!e.target.closest('#bCust'))return;
  <div class="two"><label>Width, ft<input type="number" id="cWf" value="3" min="0"></label><label>in<input type="number" id="cWi" value="0" min="0" max="11"></label></div>
  <div class="two"><label>Depth, ft<input type="number" id="cDf" value="3" min="0"></label><label>in<input type="number" id="cDi" value="0" min="0" max="11"></label></div>
  <label>Seats<input type="number" id="cSt" value="0" min="0" max="40"></label>
- <label class="chk"><input type="checkbox" id="cEx" checked> Already in the space</label></div>`,'Add',()=>{
+ <label class="chk"><input type="checkbox" id="cEx" ${placeEx?'checked':''}> Existing — already in the space</label></div>`,'Add',()=>{
   const w=Math.max(6,Math.min(720,(+$('#cWf').value||0)*12+(+$('#cWi').value||0))),sh=$('#cS').value,d=sh==='round'?w:Math.max(6,Math.min(720,(+$('#cDf').value||0)*12+(+$('#cDi').value||0)));
   const c=centerW();add('cust',c.x,c.y,false,{nm:$('#cN').value.trim().slice(0,40)||'Custom piece',cat:$('#cT').value,sh,w,d,st:Math.max(0,Math.min(40,+$('#cSt').value|0)),ex:$('#cEx').checked})})});
 $('#bSend').onclick=()=>openSend();$('#bSend2').onclick=()=>openSend();

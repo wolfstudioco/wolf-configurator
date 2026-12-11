@@ -13,6 +13,7 @@ main{max-width:1100px;margin:0 auto;padding:20px 16px 60px;display:grid;gap:16px
 .info{padding:16px 18px}.info h2{margin:0;font-size:24px;line-height:1.1}.info .mu{color:var(--mu)}
 .kp{display:flex;gap:16px;margin:10px 0;font-size:15px}.kp b{font-size:24px;display:block;line-height:1}
 table{width:100%;border-collapse:collapse;font-size:15px;margin-top:6px}td{padding:4px 0;border-bottom:1px solid var(--line)}td+td{text-align:right;white-space:nowrap;padding-left:8px;font-variant-numeric:tabular-nums}
+.info h3{margin:14px 0 2px;font-size:15px}.ext td{color:var(--mu)}
 .notes{background:var(--bg);border-radius:6px;padding:8px 10px;margin-top:10px;font-size:15px;white-space:pre-wrap}
 a{color:var(--ink)}.links{margin-top:10px;display:flex;gap:14px;font-weight:600}
 .empty{text-align:center;color:var(--mu);padding:60px 0}
@@ -38,7 +39,8 @@ async function load(){
   <h2>${esc(s.project?s.project+(c.co&&c.co!==s.project?' · '+c.co:''):(c.co||c.name))}</h2><div class="mu">${esc(c.name)} · ${d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})} ${d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}</div>
   <div class="links">${c.email?`<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`:''}${c.phone?`<a href="tel:${esc(c.phone)}">${esc(c.phone)}</a>`:''}</div>
   <div class="kp"><div><b>${+s.seats||0}</b>seats</div><div><b>${+s.tables||0}</b>tables</div><div><b>${+s.pieces||0}</b>pieces</div></div>
-  <table>${(s.quantities||[]).map(q=>`<tr><td>${esc(q.item)}</td><td>${q.unit==='LF'?(+q.qty).toFixed(1)+' LF':+q.qty}</td></tr>`).join('')}</table>
+  ${(()=>{const Q=s.quantities||[],row=q=>`<tr><td>${esc(q.item.replace(/^Existing · /,''))}</td><td>${q.unit==='LF'?(+q.qty).toFixed(1)+' LF':+q.qty}</td></tr>`,nw=Q.filter(q=>!String(q.item).startsWith('Existing · ')),ex=Q.filter(q=>String(q.item).startsWith('Existing · '));
+   return `<h3>New — to make</h3><table>${nw.map(row).join('')||'<tr><td class="mu">None</td></tr>'}</table>${ex.length?`<h3 class="mu">Existing — already there</h3><table class="ext">${ex.map(row).join('')}</table>`:''}`})()}
   ${c.notes?`<div class="notes">${esc(c.notes)}</div>`:''}
   <div class="links"><a href="${esc(PUB+s.id+'.json')}">Layout file</a></div></div></article>`}).join('');
 }
