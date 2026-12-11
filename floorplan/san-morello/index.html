@@ -70,6 +70,7 @@ header{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:9px 14p
 .mode p{margin:0 2px 6px;font-size:13px;color:var(--mu)}.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px}.seg button{min-height:42px}
 .seg button[data-m=ex].on{background:#86867f;border-color:#86867f;color:#fff}
 @media(max-width:860px){.mode{position:static;margin:0;border:0;padding:0;flex:none;width:170px}}
+.lib.drop{background:#fde8e8;outline:2px dashed #e03131;outline-offset:-6px}
 .ghost{position:fixed;z-index:20;pointer-events:none;padding:4px 10px;border-radius:5px;background:var(--ink);color:var(--panel);font-weight:600;font-size:14px;transform:translate(-50%,-140%)}
 </style>
 <aside class="lib" id="lib" aria-label="Furniture library"></aside>
@@ -164,6 +165,7 @@ const SVGCSS=`.tb{fill:#fff;stroke:#111;stroke-width:1.3}.br{fill:#dcd9d1;stroke
 .bad .tb,.bad .br,.bad .bq,.bad .ch,.bad .pl{fill:#ffdede;stroke:#e03131}
 .ex .tb,.ex .ch,.ex .pl,.ex .bq,.ex .br{fill:#ececea;stroke:#86867f;stroke-dasharray:4 2}
 .gw{stroke:#1f6bff;stroke-width:1.5;vector-effect:non-scaling-stroke}.gw.tight{stroke:#e03131}.gt{font-family:Rajdhani,Arial,sans-serif;font-weight:700;fill:#1f6bff;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}.gt.tight{fill:#e03131}.gw.sp{stroke:#9a9a94;stroke-dasharray:3 2}.gt.sp{fill:#8a8a85}
+.dh{cursor:pointer}.dh circle{fill:#e03131;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke}.dh path{stroke:#fff;stroke-width:2.2;stroke-linecap:round;vector-effect:non-scaling-stroke}
 .sel{fill:none;stroke:#1f6bff;stroke-width:1;stroke-dasharray:5 4}.rh{fill:#fff;stroke:#1f6bff;stroke-width:1.5;vector-effect:non-scaling-stroke;cursor:grab}
 .mq{fill:rgba(31,107,255,.08);stroke:#1f6bff;stroke-width:1;vector-effect:non-scaling-stroke}
 .ml{stroke:#1f6bff;stroke-width:2}.mt{font-family:Rajdhani,Arial,sans-serif;font-weight:700;fill:#1f6bff;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}`;
@@ -310,6 +312,8 @@ function render(){
  const k=view.k;let ov='';
  selItems().forEach(o=>{const [x0,y0,x1,y1]=lbox(o);ov+=`<g transform="translate(${o.x} ${o.y}) rotate(${o.r})"><rect class="sel" x="${x0-3/k}" y="${y0-3/k}" width="${x1-x0+6/k}" height="${y1-y0+6/k}"/>`;
   if(sel.size===1)ov+=`<line class="sel" x1="0" y1="${y0-3/k}" x2="0" y2="${y0-26/k}"/><circle class="rh" data-rot="${o.id}" cy="${y0-26/k}" r="${11/k}"/>`;ov+='</g>'});
+ if(sel.size&&!(act&&act.k==='move'&&act.m)){const b=bbox(selItems()),r=12/k,x=b.x1+6/k,y=b.y0-6/k;
+  ov+=`<g class="dh" data-del="1" transform="translate(${x} ${y})"><circle r="${r}"/><path d="M${-r*.38} ${-r*.38}L${r*.38} ${r*.38}M${r*.38} ${-r*.38}L${-r*.38} ${r*.38}"/></g>`}
  if(act&&act.k==='box'){const x=Math.min(act.a.x,act.b.x),y=Math.min(act.a.y,act.b.y);ov+=`<rect class="mq" x="${x}" y="${y}" width="${Math.abs(act.a.x-act.b.x)}" height="${Math.abs(act.a.y-act.b.y)}"/>`}
  const dim=(L,cls)=>{const d=Math.hypot(L.b.x-L.a.x,L.b.y-L.a.y);return `<line class="ml" x1="${L.a.x}" y1="${L.a.y}" x2="${L.b.x}" y2="${L.b.y}"/><circle class="rh" cx="${L.a.x}" cy="${L.a.y}" r="${4/k}"/><circle class="rh" cx="${L.b.x}" cy="${L.b.y}" r="${4/k}"/><text class="mt" x="${(L.a.x+L.b.x)/2}" y="${(L.a.y+L.b.y)/2-12/k}" style="font-size:${16/k}px">${fmt(d)}</text>`};
  meas.forEach(L=>ov+=dim(L));
@@ -382,7 +386,7 @@ function repeat(R,C,g){const L=selItems();if(!L.length||R*C<2)return;if(R*C*L.le
 function fit(){const r=cv.getBoundingClientRect();if(!r.width)return;const b=bounds(),pad=60,w=b.x1-b.x0,h=b.y1-b.y0;
  view.k=Math.min((r.width-pad)/w,(r.height-pad)/h);view.x=b.x0-(r.width/view.k-w)/2;view.y=b.y0-(r.height/view.k-h)/2;applyView();req()}
 function zoomAt(f,sx,sy){const k=Math.max(.05,Math.min(40,view.k*f));const wx=sx/view.k+view.x,wy=sy/view.k+view.y;view.k=k;view.x=wx-sx/k;view.y=wy-sy/k;applyView();req()}
-const HINT={null:['Drag pieces in from the library','R rotates · Del removes · Ctrl+D duplicates'],scale:['Drag along a dimension you know on the plan — a wall, a door — then enter its real length','Esc to cancel'],measure:['Drag between edges to measure — ends snap to furniture · Shift keeps it straight','Esc clears']};
+const HINT={null:['Drag pieces in from the library','Tap the red × to remove · or drag a piece back to the library'],scale:['Drag along a dimension you know on the plan — a wall, a door — then enter its real length','Esc to cancel'],measure:['Drag between edges to measure — ends snap to furniture · Shift keeps it straight','Esc clears']};
 function setMode(m){mode=mode===m?null:m;$('#bScale').classList.toggle('on',mode==='scale');$('#bMeas').classList.toggle('on',mode==='measure');cv.classList.toggle('mode',!!mode);
  showHint();req()}
 function showHint(){const h=walk&&!mode?['Walkways: blue = 36" clear or more · red = under 36", too tight to walk','Grey = spacing between tables along a banquette — no minimum']:HINT[mode];$('#hint').innerHTML=h.map(t=>`<span>${t}</span>`).join('')}
@@ -395,6 +399,7 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set
   act={k:'pinch',d0:Math.hypot(a.x-b.x,a.y-b.y)||1,k0:view.k,wx:mx/view.k+view.x,wy:my/view.k+view.y};return}
  const p=toW(e),t=e.target;
  if(mode){const a=mode==='measure'?snapPt(p):p;act={k:'line',a,b:a};req();return}
+ if(t.closest('[data-del]')){del();return}
  const rh=t.closest('[data-rot]');if(rh){act={k:'rot',o:byId(+rh.dataset.rot),m:0};return}
  const g=t.closest('[data-id]');
  if(g){const id=+g.dataset.id;if(e.shiftKey){sel.has(id)?sel.delete(id):sel.add(id)}else if(!sel.has(id))sel=new Set([id]);insp();
@@ -408,7 +413,7 @@ cv.addEventListener('pointermove',e=>{if(ptrs.has(e.pointerId))ptrs.set(e.pointe
  if(act.k==='pan'){view.x=act.vx-(e.clientX-act.sx)/view.k;view.y=act.vy-(e.clientY-act.sy)/view.k;applyView();return}
  const p=toW(e);
  if(act.k==='move'){let dx=p.x-act.p0.x,dy=p.y-act.p0.y;if(!act.m){if(Math.hypot(dx,dy)*view.k<3)return;mark();act.m=1}
-  const [,x0,y0]=act.orig[0];if(snap&&!e.altKey){dx=sn(x0+dx)-x0;dy=sn(y0+dy)-y0}act.orig.forEach(([o,x,y])=>{o.x=x+dx;o.y=y+dy});req();return}
+  const [,x0,y0]=act.orig[0];if(snap&&!e.altKey){dx=sn(x0+dx)-x0;dy=sn(y0+dy)-y0}act.orig.forEach(([o,x,y])=>{o.x=x+dx;o.y=y+dy});{const lr=$('#lib').getBoundingClientRect();$('#lib').classList.toggle('drop',e.clientX>=lr.left&&e.clientX<=lr.right&&e.clientY>=lr.top&&e.clientY<=lr.bottom)}req();return}
  if(act.k==='rot'){if(!act.m){mark();act.m=1}let a=Math.atan2(p.y-act.o.y,p.x-act.o.x)*180/PI+90;a=e.shiftKey?Math.round(a):Math.round(a/15)*15;act.o.r=(a%360+360)%360;req();return}
  if(act.k==='box'){act.b=p;req()}
  if(act.k==='line'){let q=mode==='measure'?snapPt(p):p;if(e.shiftKey){if(Math.abs(q.x-act.a.x)>Math.abs(q.y-act.a.y))q={x:q.x,y:act.a.y};else q={x:act.a.x,y:q.y}}act.b=q;req()}});
@@ -419,6 +424,8 @@ function end(e){ptrs.delete(e.pointerId);if(!act)return;
  if(act.k==='pinch'){if(!ptrs.size)act=null;else{const [id,q]=[...ptrs][0];act={k:'pan',sx:q.x,sy:q.y,vx:view.x,vy:view.y}}return}
  if(act.k==='box'){const x0=Math.min(act.a.x,act.b.x),x1=Math.max(act.a.x,act.b.x),y0=Math.min(act.a.y,act.b.y),y1=Math.max(act.a.y,act.b.y);items.forEach(o=>{if(o.x>=x0&&o.x<=x1&&o.y>=y0&&o.y<=y1)sel.add(o.id)});insp()}
  if(act.k==='line'){const d=Math.hypot(act.b.x-act.a.x,act.b.y-act.a.y);if(d*view.k>6){if(mode==='scale')scaleAsk(d,act);else{meas.push({a:act.a,b:act.b});if(meas.length>40)meas.shift()}}}
+ if(act.k==='move'&&act.m){const lr=$('#lib').getBoundingClientRect();$('#lib').classList.remove('drop');
+  if(e.clientX>=lr.left&&e.clientX<=lr.right&&e.clientY>=lr.top&&e.clientY<=lr.bottom){const n=sel.size;items=items.filter(o=>!sel.has(o.id));sel.clear();toast(n>1?n+' pieces removed':'Piece removed')}}
  if((act.k==='move'||act.k==='rot')&&act.m){save();insp()}
  act=null;cv.classList.remove('pan');req()}
 cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
