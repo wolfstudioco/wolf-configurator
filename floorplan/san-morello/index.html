@@ -170,7 +170,7 @@ const SVGCSS=`.tb{fill:#fff;stroke:#111;stroke-width:1.3}.br{fill:#dcd9d1;stroke
 .kw{fill:#3d3c38;stroke:#111;stroke-width:1;vector-effect:non-scaling-stroke}.ex .kw{fill:#b9b8b2;stroke:#86867f;stroke-dasharray:4 2}.on .kw{stroke:#1f6bff;stroke-width:2}.bad .kw{fill:#e03131}
 .ex .tb,.ex .ch,.ex .pl,.ex .bq,.ex .br{fill:#ececea;stroke:#86867f;stroke-dasharray:4 2}
 .gw{stroke:#1f6bff;stroke-width:1.5;vector-effect:non-scaling-stroke}.gw.tight{stroke:#e03131}.gt{font-family:Rajdhani,Arial,sans-serif;font-weight:700;fill:#1f6bff;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}.gt.tight{fill:#e03131}.gw.sp{stroke:#9a9a94;stroke-dasharray:3 2}.gt.sp{fill:#8a8a85}
-.dh{cursor:pointer}.dh circle{fill:#e03131;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke}.dh path{stroke:#fff;stroke-width:2.2;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.on [data-seat]{cursor:grab}.dh{cursor:pointer}.dh circle{fill:#e03131;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke}.dh path{stroke:#fff;stroke-width:2.2;stroke-linecap:round;vector-effect:non-scaling-stroke}
 .sel{fill:none;stroke:#1f6bff;stroke-width:1;stroke-dasharray:5 4}.rh{fill:#fff;stroke:#1f6bff;stroke-width:1.5;vector-effect:non-scaling-stroke;cursor:grab}
 .mq{fill:rgba(31,107,255,.08);stroke:#1f6bff;stroke-width:1;vector-effect:non-scaling-stroke}
 .ml{stroke:#1f6bff;stroke-width:2}.mt{font-family:Rajdhani,Arial,sans-serif;font-weight:700;fill:#1f6bff;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}`;
@@ -215,14 +215,20 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 /* ---------- drawing ---------- */
 const chair=(x,y,r,cw=18,cd=18)=>{const a=cw/2,b=cd/2;return `<g transform="translate(${x} ${y}) rotate(${r})"><rect class="ch" x="${-a}" y="${-b}" width="${cw}" height="${cd}" rx="3"/><line class="bk" x1="${-a+1}" y1="${-b}" x2="${a-1}" y2="${-b}"/>${cw>18?`<line class="bk" x1="${-a}" y1="${-b+2}" x2="${-a}" y2="${b-3}" style="stroke-width:2"/><line class="bk" x1="${a}" y1="${-b+2}" x2="${a}" y2="${b-3}" style="stroke-width:2"/>`:''}</g>`};
 const stool=(x,y)=>`<circle class="ch" cx="${x}" cy="${y}" r="8"/>`;
+const movable=o=>{const d=D[o.t];return d.k==='round'||(d.k==='rect'&&d.w===d.d)};
+function seatAngles(o){const d=D[o.t];if(Array.isArray(o.ca))return o.ca;
+ if(d.k==='round')return Array.from({length:d.c},(_,i)=>i*360/d.c);return d.e?[0,90,180,270]:[0,180]}
+function seatPos(o,a){const d=D[o.t],hw=Wd(o)/2,r=a*PI/180,sx=Math.sin(r),cy=-Math.cos(r);
+ const R=d.k==='round'?hw+8:hw/Math.max(Math.abs(sx),Math.abs(cy))+8;return[R*sx,R*cy]}
 function body(o){
  const d=D[o.t],w=Wd(o),h=Dd(o),hw=w/2,hh=h/2,ch=o.ch!==false;let s='';
  switch(d.k){
   case 'rect':
-   if(ch){for(let i=0;i<d.sx;i++){const x=-hw+w*(i+.5)/d.sx;s+=chair(x,-hh-8,0)+chair(x,hh+8,180)}if(d.e)s+=chair(-hw-8,0,-90)+chair(hw+8,0,90)}
+   if(ch&&movable(o)){seatAngles(o).forEach((a,i)=>{const [x,y]=seatPos(o,a);s+=`<g data-seat="${i}">${chair(x,y,a)}</g>`})}
+   else if(ch){for(let i=0;i<d.sx;i++){const x=-hw+w*(i+.5)/d.sx;s+=chair(x,-hh-8,0)+chair(x,hh+8,180)}if(d.e)s+=chair(-hw-8,0,-90)+chair(hw+8,0,90)}
    s+=`<rect class="tb" x="${-hw}" y="${-hh}" width="${w}" height="${h}" rx="1"/>`;break;
   case 'round':
-   if(ch)for(let i=0;i<d.c;i++){const a=i*360/d.c-90,R=hw+8,x=R*Math.cos(a*PI/180),y=R*Math.sin(a*PI/180);s+=chair(x,y,a+90)}
+   if(ch)seatAngles(o).forEach((a,i)=>{const [x,y]=seatPos(o,a);s+=`<g data-seat="${i}">${chair(x,y,a)}</g>`});
    s+=`<circle class="tb" r="${hw}"/>`;break;
   case 'chair':s=chair(0,0,0,w,h);break;
   case 'cust':{const c=o.cat==='seat'?'ch':o.cat==='table'?'tb':'pl';s=o.sh==='round'?`<circle class="${c}" r="${hw}"/>`:`<rect class="${c}" x="${-hw}" y="${-hh}" width="${w}" height="${h}" rx="1"/>`;break}
@@ -256,7 +262,7 @@ function lines(o){const d=D[o.t],w=Wd(o),ch=o.ch!==false,L=[];
  return o.ex?L.map(([n,q,u])=>['Existing · '+n,q,u]):L}
 function label(o){const d=D[o.t];if(d.k==='plain')return d.lb;if(d.k==='cust')return o.st?String(o.st):esc(o.nm||'');if(d.k==='chair'||d.k==='stool')return '';const n=seats(o);return d.k==='bar'?`Bar · ${n}`:n?String(n):''}
 function ext(o){const d=D[o.t],w=Wd(o),ch=o.ch!==false;
- switch(d.k){case 'rect':return[w/2+(ch&&d.e?17:0),Dd(o)/2+(ch?17:0)];case 'round':{const r=w/2+(ch?17:0);return[r,r]}
+ switch(d.k){case 'rect':if(ch&&Array.isArray(o.ca)&&movable(o)){const r=w/2+17;return[r,r]}return[w/2+(ch&&d.e?17:0),Dd(o)/2+(ch?17:0)];case 'round':{const r=w/2+(ch?17:0);return[r,r]}
   case 'bar':return[w/2,Dd(o)/2+(ch?20:0)];default:return[w/2,Dd(o)/2]}}
 function lbox(o){const [hw,hd]=ext(o);if(D[o.t].k==='bar'){const h=Dd(o)/2;return[-hw,-h,hw,hd]}return[-hw,-hd,hw,hd]}
 function itemSVG(o,cls){const [x0,y0,x1,y1]=lbox(o),lb=label(o);
@@ -351,6 +357,7 @@ function insp(){const L=selItems(),el=$('#insp');
  let h=`<h3>${one?`${d.n} <span class="mu">${d.s}</span>`:`${L.length} pieces`}</h3>`;
  if(one)h+=`<p class="mu">${fmt(Wd(one))} × ${fmt(Dd(one))}${seats(one)?` · ${seats(one)} seats`:''}</p>`;
  h+=`<div class="row2 big2"><button data-a="rot" data-v="90">Turn</button><button data-a="dup">Copy</button></div>`;
+ if(one&&movable(one)&&one.ch!==false)h+=`<p class="mu" style="margin:4px 0 0">Drag a chair to move it around the table.</p>`;
  if(L.some(hasCh))h+=`<label class="chk"><input type="checkbox" data-a="ch" ${L.filter(hasCh).every(o=>o.ch!==false)?'checked':''}> Show chairs / stools</label>`;
  h+=`<label class="chk"><input type="checkbox" data-a="ex" ${L.every(o=>o.ex)?'checked':''}> Existing — already in the space</label>`;
  if(one&&d.k==='cust'){const W=Wd(one),H=Dd(one);h+=`<div class="frm2"><label>Name<input type="text" data-a="cu" id="cuN" value="${esc(one.nm||'')}"></label>
@@ -410,6 +417,7 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set
  const p=toW(e),t=e.target;
  if(mode){const a=mode==='measure'?snapPt(p):p;act={k:'line',a,b:a};req();return}
  if(t.closest('[data-del]')){del();return}
+ const st=t.closest('[data-seat]'),sg=st&&t.closest('[data-id]');if(st&&sg&&sel.size===1&&sel.has(+sg.dataset.id)){const o=byId(+sg.dataset.id);if(movable(o)&&o.ch!==false){act={k:'seat',o,i:+st.dataset.seat,m:0};return}}
  const rh=t.closest('[data-rot]');if(rh){act={k:'rot',o:byId(+rh.dataset.rot),m:0};return}
  const g=t.closest('[data-id]');
  if(g){const id=+g.dataset.id;if(e.shiftKey){sel.has(id)?sel.delete(id):sel.add(id)}else if(!sel.has(id))sel=new Set([id]);insp();
@@ -424,6 +432,7 @@ cv.addEventListener('pointermove',e=>{if(ptrs.has(e.pointerId))ptrs.set(e.pointe
  const p=toW(e);
  if(act.k==='move'){let dx=p.x-act.p0.x,dy=p.y-act.p0.y;if(!act.m){if(Math.hypot(dx,dy)*view.k<3)return;mark();act.m=1}
   const [,x0,y0]=act.orig[0];if(snap&&!e.altKey){dx=sn(x0+dx)-x0;dy=sn(y0+dy)-y0}act.orig.forEach(([o,x,y])=>{o.x=x+dx;o.y=y+dy});{const lr=$('#lib').getBoundingClientRect();$('#lib').classList.toggle('drop',e.clientX>=lr.left&&e.clientX<=lr.right&&e.clientY>=lr.top&&e.clientY<=lr.bottom)}req();return}
+ if(act.k==='seat'){if(!act.m){mark();act.m=1;act.o.ca=[...seatAngles(act.o)]}let a=Math.atan2(p.x-act.o.x,-(p.y-act.o.y))*180/PI-act.o.r;a=((Math.round(a/30)*30)%360+360)%360;act.o.ca[act.i]=a;req();return}
  if(act.k==='rot'){if(!act.m){mark();act.m=1}let a=Math.atan2(p.y-act.o.y,p.x-act.o.x)*180/PI+90;a=e.shiftKey?Math.round(a):Math.round(a/15)*15;act.o.r=(a%360+360)%360;req();return}
  if(act.k==='box'){act.b=p;req()}
  if(act.k==='line'){let q=mode==='measure'?snapPt(p):p;if(e.shiftKey){if(Math.abs(q.x-act.a.x)>Math.abs(q.y-act.a.y))q={x:q.x,y:act.a.y};else q={x:act.a.x,y:q.y}}act.b=q;req()}});
@@ -436,7 +445,7 @@ function end(e){ptrs.delete(e.pointerId);if(!act)return;
  if(act.k==='line'){const d=Math.hypot(act.b.x-act.a.x,act.b.y-act.a.y);if(d*view.k>6){if(mode==='scale')scaleAsk(d,act);else{meas.push({a:act.a,b:act.b});if(meas.length>40)meas.shift()}}}
  if(act.k==='move'&&act.m){const lr=$('#lib').getBoundingClientRect();$('#lib').classList.remove('drop');
   if(e.clientX>=lr.left&&e.clientX<=lr.right&&e.clientY>=lr.top&&e.clientY<=lr.bottom){const n=sel.size;items=items.filter(o=>!sel.has(o.id));sel.clear();toast(n>1?n+' pieces removed':'Piece removed')}}
- if((act.k==='move'||act.k==='rot')&&act.m){save();insp()}
+ if((act.k==='move'||act.k==='rot'||act.k==='seat')&&act.m){save();insp()}
  act=null;cv.classList.remove('pan');req()}
 cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
 cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect();
@@ -519,7 +528,7 @@ $('#bFit').onclick=fit;$('#bUndo').onclick=doUndo;$('#bRedo').onclick=doRedo;
 $('#bClear').onclick=()=>{if(!items.length)return;mark();items=[];sel.clear();done()};
 $('#bOpen').onclick=()=>$('#fJson').click();
 function load(o){if(!o||!Array.isArray(o.items))throw 0;
- items=o.items.filter(i=>i&&D[i.t]).map(i=>{const n={id:0,t:i.t,x:+i.x||0,y:+i.y||0,r:+i.r||0};if(D[i.t].rs)n.w=Math.max(24,Math.min(720,+i.w||D[i.t].w));if(i.ch===false)n.ch=false;if(i.ex)n.ex=true;if(i.t==='kwall')n.d=Math.max(2,Math.min(24,+i.d||6));if(i.t==='cust'){n.nm=String(i.nm||'Custom piece').slice(0,40);n.cat=['table','seat','other'].includes(i.cat)?i.cat:'other';n.sh=i.sh==='round'?'round':'rect';n.w=Math.max(6,Math.min(720,+i.w||36));n.d=Math.max(6,Math.min(720,+i.d||36));n.st=Math.max(0,Math.min(40,i.st|0))}return n});
+ items=o.items.filter(i=>i&&D[i.t]).map(i=>{const n={id:0,t:i.t,x:+i.x||0,y:+i.y||0,r:+i.r||0};if(D[i.t].rs)n.w=Math.max(24,Math.min(720,+i.w||D[i.t].w));if(i.ch===false)n.ch=false;if(i.ex)n.ex=true;if(Array.isArray(i.ca)&&i.ca.length<=12)n.ca=i.ca.map(v=>((+v||0)%360+360)%360);if(i.t==='kwall')n.d=Math.max(2,Math.min(24,+i.d||6));if(i.t==='cust'){n.nm=String(i.nm||'Custom piece').slice(0,40);n.cat=['table','seat','other'].includes(i.cat)?i.cat:'other';n.sh=i.sh==='round'?'round':'rect';n.w=Math.max(6,Math.min(720,+i.w||36));n.d=Math.max(6,Math.min(720,+i.d||36));n.st=Math.max(0,Math.min(40,i.st|0))}return n});
  items.forEach((n,i)=>n.id=i+1);nid=items.length+1;
  const p=o.plan;plan=p&&typeof p.src==='string'&&(/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(p.src)||(P&&p.src===P.plan))?{src:p.src,w:+p.w,h:+p.h,s:+p.s,op:Math.min(1,Math.max(.15,+p.op||1)),cal:!!p.cal}:null;
  room=!!o.room;sel.clear();renderPlan()}
