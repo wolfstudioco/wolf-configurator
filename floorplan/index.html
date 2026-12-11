@@ -32,6 +32,8 @@ header{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:9px 14p
 .tools{display:flex;gap:6px;overflow-x:auto;flex:1;padding:2px;scrollbar-width:thin}
 .tools button{flex:none}.tools .sep{flex:none;width:1px;background:var(--line);margin:4px 4px}
 .dl{display:none}.hasdl .dl{display:inline-block}
+#bScale,#bSnap,#bFit,#bRedo,#bPng,#bJson,#bOpen,#bClear,.tools .sep{display:none!important}
+.tools button{min-height:46px;font-size:17px;padding:0 16px}#bSend{margin-left:auto}
 </style>
 <div class="app" id="app">
 <header>
@@ -92,7 +94,7 @@ header{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:9px 14p
     </defs>
     <g id="world"><g id="lgrid"></g><g id="lplan"></g><g id="lroom"></g><g id="lit"></g><g id="lov"></g></g>
   </svg>
-  <div class="zoomc"><button id="zIn" aria-label="Zoom in">+</button><button id="zOut" aria-label="Zoom out">−</button></div>
+  <div class="zoomc"><button id="zIn" aria-label="Zoom in">+</button><button id="zOut" aria-label="Zoom out">−</button><button id="zAll" aria-label="Show the whole plan" title="Show the whole plan">⤢</button></div>
   <div class="hint" id="hint"></div>
 </main>
 
@@ -101,11 +103,13 @@ header{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:9px 14p
 .side h3{margin:0 0 4px;font-size:20px;line-height:1.1}.side h3 .mu{font-size:15px;font-weight:500}
 .side h4{margin:12px 0 6px;font-size:14px;color:var(--mu);font-weight:600}
 .side p{margin:0 0 8px;font-size:15px}
-.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .big div{border:1px solid var(--line);border-radius:6px;padding:8px 10px}
 .big b{display:block;font-size:30px;line-height:1;font-weight:700}.big span{font-size:13px;color:var(--mu)}
 .big div:first-child{background:var(--ink);color:var(--panel);border-color:var(--ink)}.big div:first-child span{color:inherit;opacity:.7}
 .exh{display:flex;align-items:center;gap:6px}.exh::before{content:'';width:14px;height:10px;border:1.5px dashed #86867f;background:#ececea;border-radius:2px}.exr td{color:var(--mu)}
+.big2 button{min-height:48px;font-size:17px}.rm{margin-top:10px;min-height:48px;font-size:17px;color:var(--bad);border-color:var(--bad)}
+.more{margin-top:12px}.more summary{cursor:pointer;font-weight:600;color:var(--mu);padding:6px 0}
 .sub{margin-top:12px;min-height:46px;font-size:17px}
 .warn{color:var(--bad);font-weight:600;font-size:15px;min-height:0}
 table{width:100%;border-collapse:collapse;font-size:15px}td{padding:4px 0;border-bottom:1px solid var(--line)}td+td{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;padding-left:8px}
@@ -121,7 +125,7 @@ input[type=range]{width:100%;accent-color:var(--ink)}
 </style>
 <aside class="side">
   <section>
-    <div class="big"><div><b id="sSeats">0</b><span>Seats</span></div><div><b id="sTables">0</b><span>Tables</span></div><div><b id="sPieces">0</b><span>Pieces</span></div></div>
+    <div class="big"><div><b id="sSeats">0</b><span>Seats</span></div><div><b id="sTables">0</b><span>Tables</span></div><div hidden><b id="sPieces">0</b></div></div>
     <p class="warn" id="sWarn"></p>
   </section>
   <section id="insp"></section>
@@ -341,11 +345,11 @@ function stats(bad){let S=0,T=0;items.forEach(o=>{S+=seats(o);if(D[o.t].g==='Tab
 /* ---------- inspector ---------- */
 
 function insp(){const L=selItems(),el=$('#insp');
- if(!L.length){el.innerHTML=`<h3>Select a piece</h3><p class="mu">Drag furniture in from the library. Click to select, shift-click to add more, shift-drag to box-select. Drag empty floor to pan, scroll or pinch to zoom.</p>`;return}
+ if(!L.length){el.innerHTML=`<h3>Tap a piece to change it</h3><p class="mu">Add furniture from the list on the left. Drag pieces to move them.</p>`;return}
  const one=L.length===1?L[0]:null,d=one&&D[one.t];
  let h=`<h3>${one?`${d.n} <span class="mu">${d.s}</span>`:`${L.length} pieces`}</h3>`;
- if(one)h+=`<p class="mu">${fmt(Wd(one))} × ${fmt(Dd(one))} · ${Math.round(one.r)}° · ${seats(one)} seats</p>`;
- h+=`<h4>Rotate</h4><div class="row4">${[-90,-15,15,90].map(a=>`<button data-a="rot" data-v="${a}">${a>0?'+':'−'}${Math.abs(a)}°</button>`).join('')}</div>`;
+ if(one)h+=`<p class="mu">${fmt(Wd(one))} × ${fmt(Dd(one))}${seats(one)?` · ${seats(one)} seats`:''}</p>`;
+ h+=`<div class="row2 big2"><button data-a="rot" data-v="90">Turn</button><button data-a="dup">Copy</button></div>`;
  if(L.some(hasCh))h+=`<label class="chk"><input type="checkbox" data-a="ch" ${L.filter(hasCh).every(o=>o.ch!==false)?'checked':''}> Show chairs / stools</label>`;
  h+=`<label class="chk"><input type="checkbox" data-a="ex" ${L.every(o=>o.ex)?'checked':''}> Existing — already in the space</label>`;
  if(one&&d.k==='cust'){const W=Wd(one),H=Dd(one);h+=`<div class="frm2"><label>Name<input type="text" data-a="cu" id="cuN" value="${esc(one.nm||'')}"></label>
@@ -354,8 +358,8 @@ function insp(){const L=selItems(),el=$('#insp');
   <div class="fld"><span>Seats</span><input type="number" data-a="cu" id="cuS" value="${one.st|0}" min="0" max="40"></div></div>`}
  if(one&&d.k==='wall')h+=`<div class="fld"><span>Thickness</span><input type="number" data-a="thk" id="thk" value="${Dd(one)}" min="2" max="24"><span>in</span></div>`;
  if(one&&d.rs){const v=Wd(one);h+=`<div class="fld"><span>Length</span><input type="number" data-a="len" id="lf" value="${Math.floor(v/12)}" min="1" max="60"><span>ft</span><input type="number" data-a="len" id="li" value="${Math.round(v%12)}" min="0" max="11"><span>in</span></div>`}
- h+=`<h4>Repeat in a grid</h4><div class="rep"><label>Rows<input type="number" id="rr" value="1" min="1" max="30"></label><label>Columns<input type="number" id="rc" value="3" min="1" max="30"></label><label>Gap, ft<input type="number" id="rg" value="3" min="0" step="0.5"></label></div><button class="pri full" data-a="rep">Repeat selection</button>`;
- h+=`<div class="row2"><button data-a="dup">Duplicate</button><button data-a="del">Delete</button></div>`;
+ h+=`<details class="more"><summary>Copy in rows</summary><div class="rep"><label>Rows<input type="number" id="rr" value="1" min="1" max="30"></label><label>Columns<input type="number" id="rc" value="3" min="1" max="30"></label><label>Gap, ft<input type="number" id="rg" value="3" min="0" step="0.5"></label></div><button class="pri full" data-a="rep">Make copies</button></details>`;
+ h+=`<button class="full rm" data-a="del">Remove</button>`;
  el.innerHTML=h}
 $('#insp').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a;
  if(a==='rot')rotSel(+b.dataset.v);if(a==='dup')dup();if(a==='del')del();
@@ -371,7 +375,7 @@ function done(){save();insp();req()}
 
 function planBox(){const el=$('#planbox');
  if(!plan){el.innerHTML=`<h4>Floor plan</h4><p class="mu">Upload a PDF or image of the plan, then use Size the plan on one wall you know the length of.</p><button class="pri full" data-p="up">Upload plan</button>`;return}
- el.innerHTML=`<h4>Floor plan</h4><p>${plan.cal?'Plan is sized to real dimensions':'<b style="color:var(--bad)">Plan not sized yet</b> — use Size the plan so furniture shows at true size'}</p><button class="full" data-p="scale">Size the plan</button><h4>Plan opacity</h4><input type="range" id="op" min="0.15" max="1" step="0.05" value="${plan.op}"><div class="row2"><button data-p="up">Replace plan</button><button data-p="rm">Remove plan</button></div>`}
+ el.innerHTML=plan.cal?`<h4>Floor plan</h4><div class="row2"><button data-p="up">Replace plan</button><button data-p="scale">Re-size plan</button></div>`:`<h4>Floor plan</h4><p><b style="color:var(--bad)">One step left:</b> tell us how big the plan is.</p><button class="pri full" data-p="scale">Size the plan</button><p class="mu" style="margin-top:6px">Drag along one wall you know the length of, then type its length.</p>`}
 $('#planbox').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const p=b.dataset.p;
  if(p==='up')$('#fPlan').click();if(p==='scale')setMode('scale');
  if(p==='rm')ask('<h3>Remove the floor plan?</h3><p class="mu">Furniture stays where it is.</p>','Remove',()=>{plan=null;room=false;renderPlan();save();req()})});
@@ -391,10 +395,10 @@ function repeat(R,C,g){const L=selItems();if(!L.length||R*C<2)return;if(R*C*L.le
 function fit(){const r=cv.getBoundingClientRect();if(!r.width)return;const b=bounds(),pad=60,w=b.x1-b.x0,h=b.y1-b.y0;
  view.k=Math.min((r.width-pad)/w,(r.height-pad)/h);view.x=b.x0-(r.width/view.k-w)/2;view.y=b.y0-(r.height/view.k-h)/2;applyView();req()}
 function zoomAt(f,sx,sy){const k=Math.max(.05,Math.min(40,view.k*f));const wx=sx/view.k+view.x,wy=sy/view.k+view.y;view.k=k;view.x=wx-sx/k;view.y=wy-sy/k;applyView();req()}
-const HINT={null:['Drag pieces in from the library','Tap the red × to remove · or drag a piece back to the library'],scale:['Drag along a dimension you know on the plan — a wall, a door — then enter its real length','Esc to cancel'],measure:['Drag between edges to measure — ends snap to furniture · Shift keeps it straight','Esc clears']};
+const HINT={null:['Tap the red × to remove a piece'],scale:['Drag along one wall you know the length of'],measure:['Drag from one piece to another to measure','Tap Measure again when done']};
 function setMode(m){mode=mode===m?null:m;$('#bScale').classList.toggle('on',mode==='scale');$('#bMeas').classList.toggle('on',mode==='measure');cv.classList.toggle('mode',!!mode);
  showHint();req()}
-function showHint(){const h=walk&&!mode?['Walkways: blue = 36" clear or more · red = under 36", too tight to walk','Grey = spacing between tables along a banquette — no minimum']:HINT[mode];$('#hint').innerHTML=h.map(t=>`<span>${t}</span>`).join('')}
+function showHint(){const h=walk&&!mode?['Red = too tight to walk through (under 36")','Blue = room to walk · Grey = spacing between banquette tables']:HINT[mode];$('#hint').innerHTML=h.map(t=>`<span>${t}</span>`).join('')}
 
 /* ---------- pointer ---------- */
 const ptrs=new Map();
@@ -437,6 +441,7 @@ cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
 cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect();
  if(!e.ctrlKey&&e.deltaMode===0&&Math.abs(e.deltaY)<50&&(e.deltaX!==0||e.deltaY%1!==0||Math.abs(e.deltaY)<10)){view.x+=e.deltaX/view.k;view.y+=e.deltaY/view.k;applyView();return}
  zoomAt(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015)),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+$('#zAll').onclick=()=>fit();
 $('#zIn').onclick=()=>{const r=cv.getBoundingClientRect();zoomAt(1.25,r.width/2,r.height/2)};
 $('#zOut').onclick=()=>{const r=cv.getBoundingClientRect();zoomAt(.8,r.width/2,r.height/2)};
 
@@ -574,7 +579,7 @@ function sample(){const S=[['bback',300,15,0,{w:240}],['bar',300,78,0,{w:240}],[
  items=S.map(([t,x,y,r,o],i)=>({id:i+1,t,x,y,r,...(D[t].rs?{w:D[t].w}:{}),...(o||{})}));nid=items.length+1;room=true;pristine=true}
 let restored=false;try{const s=JSON.parse(localStorage.getItem(SK)||'null');if(s&&s.items){load(s);room=!!s.room;restored=true;pristine=false}}catch(e){}
 const usePreset=()=>{plan={src:P.plan,w:P.w,h:P.h,s:P.s,op:1,cal:true};room=false};
-if(P){if(!restored){items=[];nid=1;pristine=false}if(!plan)usePreset();if(P.name){document.title='Wolf · '+P.name;$('.brand small').textContent='Floor planner · '+P.name}}
+if(P){if(!restored){items=[];nid=1;pristine=false}if(!plan)usePreset();$('#bUp').style.display='none';if(P.name){document.title='Wolf · '+P.name;$('.brand small').textContent='Floor planner · '+P.name}}
 else if(!restored)sample();
 renderPlan();insp();setMode(null);
 const ro=new ResizeObserver(()=>{if(!view.init){view.init=1;fit()}else req()});ro.observe(cv);
