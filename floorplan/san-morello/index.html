@@ -491,14 +491,21 @@ async function pdfImg(file){toast('Reading PDF…');
  const v0=pg.getViewport({scale:1}),sc=Math.min(5,3200/Math.max(v0.width,v0.height)),vp=pg.getViewport({scale:sc});
  const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
  await pg.render({canvasContext:x,viewport:vp}).promise;
- return{src:c.toDataURL('image/jpeg',.88),w:c.width,h:c.height,s:(1/sc)*(48/72)} /* first guess: 1/4" = 1'-0" */}
+ /* read the drawing's own scale note, e.g. SCALE: 1/8" = 1'-0", 3/16"=1'-0", 1" = 10' */
+ let found=null;try{const tc=await pg.getTextContent(),txt=tc.items.map(i=>i.str).join(' ').replace(/[″”“]/g,'"').replace(/[′’‘]/g,"'"),cnt={};
+  for(const m of txt.matchAll(/(\d+\s*\/\s*\d+|\d+(?:\.\d+)?|\d+\s+\d+\s*\/\s*\d+)\s*"\s*=\s*(\d+)\s*'\s*(?:-\s*0\s*"?)?/g)){
+   const a=m[1].replace(/\s+/g,' ').trim(),parts=a.split(' ');let v=0;parts.forEach(q=>{if(q.includes('/')){const [n,d]=q.split('/').map(Number);v+=n/d}else v+=Number(q)});const ft=+m[2];
+   if(v>0&&ft>0){const k=(v/ft).toFixed(6);cnt[k]=(cnt[k]||{n:0,label:m[0].trim(),r:v/ft});cnt[k].n++}}
+  const best=Object.values(cnt).sort((a,b)=>b.n-a.n)[0];if(best)found=best}catch(e){}
+ const perPt=found?(12/found.r)/72:(48/72); /* real inches per PDF point; no note found: guess 1/4" = 1'-0" */
+ return{src:c.toDataURL('image/jpeg',.88),w:c.width,h:c.height,s:perPt/sc,cal:!!found,note:found?found.label:''}}
 function rasterImg(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const m=3200/Math.max(im.width,im.height),f=Math.min(1,m),c=document.createElement('canvas');
  c.width=Math.round(im.width*f);c.height=Math.round(im.height*f);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
  ok({src:c.toDataURL('image/jpeg',.88),w:c.width,h:c.height,s:960/c.width})};im.onerror=no;im.src=u})}
 $('#bUp').onclick=()=>$('#fPlan').click();
 $('#fPlan').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  try{const p=/pdf/i.test(f.type)||/\.pdf$/i.test(f.name)?await pdfImg(f):await rasterImg(f);
-  if(pristine){items=[];sel.clear();undo.length=0}plan={...p,op:1,cal:false};room=false;pristine=false;renderPlan();save();insp();fit();mode=null;setMode('scale')}
+  if(pristine){items=[];sel.clear();undo.length=0}plan={src:p.src,w:p.w,h:p.h,s:p.s,op:1,cal:!!p.cal};room=false;pristine=false;renderPlan();save();insp();fit();mode=null;if(p.cal){setMode(null);toast('Sized from the drawing\'s scale: '+p.note)}else setMode('scale')}
  catch(err){toast('That file could not be read — try a PDF, PNG or JPG');}};
 $('#bWalk').onclick=()=>{walk=!walk;$('#bWalk').classList.toggle('on',walk);showHint();req()};
 $('#bScale').onclick=()=>setMode('scale');$('#bMeas').onclick=()=>setMode('measure');
