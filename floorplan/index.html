@@ -162,6 +162,7 @@ const SVGCSS=`.tb{fill:#fff;stroke:#111;stroke-width:1.3}.br{fill:#dcd9d1;stroke
 .tb,.br,.ch,.bk,.bq,.bb,.pl,.sel,.ml{vector-effect:non-scaling-stroke}
 .on .tb,.on .br,.on .bq,.on .ch,.on .pl{stroke:#1f6bff}
 .bad .tb,.bad .br,.bad .bq,.bad .ch,.bad .pl{fill:#ffdede;stroke:#e03131}
+.kw{fill:#3d3c38;stroke:#111;stroke-width:1;vector-effect:non-scaling-stroke}.ex .kw{fill:#b9b8b2;stroke:#86867f;stroke-dasharray:4 2}.on .kw{stroke:#1f6bff;stroke-width:2}.bad .kw{fill:#e03131}
 .ex .tb,.ex .ch,.ex .pl,.ex .bq,.ex .br{fill:#ececea;stroke:#86867f;stroke-dasharray:4 2}
 .gw{stroke:#1f6bff;stroke-width:1.5;vector-effect:non-scaling-stroke}.gw.tight{stroke:#e03131}.gt{font-family:Rajdhani,Arial,sans-serif;font-weight:700;fill:#1f6bff;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}.gt.tight{fill:#e03131}.gw.sp{stroke:#9a9a94;stroke-dasharray:3 2}.gt.sp{fill:#8a8a85}
 .dh{cursor:pointer}.dh circle{fill:#e03131;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke}.dh path{stroke:#fff;stroke-width:2.2;stroke-linecap:round;vector-effect:non-scaling-stroke}
@@ -196,6 +197,7 @@ const D={
  bback:{n:'Back bar',s:'24" deep',g:'Bar & service',k:'plain',w:144,d:24,rs:1,lb:'Back bar'},
  stn:{n:'Server station',s:'24" deep',g:'Bar & service',k:'plain',w:48,d:24,rs:1,lb:'Station'},
  cash:{n:'Cash wrap',s:'30" deep',g:'Bar & service',k:'plain',w:72,d:30,rs:1,lb:'Cash wrap'},
+ kwall:{n:'Knee wall',s:'48" high',g:'Other',k:'wall',w:96,d:6,rs:1},
  host:{n:'Host stand',s:'36 × 24',g:'Other',k:'plain',w:36,d:24,lb:'Host'},
  cust:{n:'Custom',s:'',g:'Custom',k:'cust',w:36,d:36,hide:1},
  col:{n:'Column',s:'18 × 18',g:'Other',k:'plain',w:18,d:18,lb:''},
@@ -220,6 +222,7 @@ function body(o){
   case 'chair':s=chair(0,0,0,w,h);break;
   case 'cust':{const c=o.cat==='seat'?'ch':o.cat==='table'?'tb':'pl';s=o.sh==='round'?`<circle class="${c}" r="${hw}"/>`:`<rect class="${c}" x="${-hw}" y="${-hh}" width="${w}" height="${h}" rx="1"/>`;break}
   case 'stool':s=stool(0,0);break;
+  case 'wall':s=`<rect class="kw" x="${-hw}" y="${-hh}" width="${w}" height="${h}"/>`;break;
   case 'ban':s=`<rect class="bq" x="${-hw}" y="${-hh}" width="${w}" height="${h}" rx="2"/><rect class="bb" x="${-hw}" y="${-hh}" width="${w}" height="6"/>`;break;
   case 'booth':s=`<rect class="bq" x="${-hw}" y="${-hh}" width="${w}" height="${BQ}"/><rect class="bb" x="${-hw}" y="${-hh}" width="${w}" height="6"/><rect class="bq" x="${-hw}" y="${hh-BQ}" width="${w}" height="${BQ}"/><rect class="bb" x="${-hw}" y="${hh-6}" width="${w}" height="6"/><rect class="tb" x="${-hw+3}" y="-15" width="${w-6}" height="30"/>`;break;
   case 'lban':s=`<path class="bq" d="M${-hw} ${-hh}H${hw}V${-hh+BQ}H${-hw+BQ}V${hh}H${-hw}Z"/><path class="bb" d="M${-hw} ${hh}V${-hh}H${hw}V${-hh+6}H${-hw+6}V${hh}Z"/>`;break;
@@ -241,6 +244,7 @@ function lines(o){const d=D[o.t],w=Wd(o),ch=o.ch!==false,L=[];
   case 'booth':L.push([`Booth, ${fmt(w)} long`,1,'EA']);break;
   case 'lban':L.push(['L-banquette, 8\' × 8\'',1,'EA']);break;
   case 'bar':L.push(['Bar',w/12,'LF']);if(ch)L.push(['Bar stool',seats(o),'EA']);break;
+  case 'wall':L.push([`Knee wall, ${Dd(o)}" thick`,w/12,'LF']);break;
   case 'cust':L.push([`${o.nm||'Custom piece'}, ${o.sh==='round'?w+'" round':Dd(o)+'" × '+w+'"'}`,1,'EA']);break;
   default:if(o.t!=='col')L.push([d.n,d.rs?w/12:1,d.rs?'LF':'EA']);
  }
@@ -348,6 +352,7 @@ function insp(){const L=selItems(),el=$('#insp');
   <div class="fld"><span>Width</span><input type="number" data-a="cu" id="cuWf" value="${Math.floor(W/12)}" min="0"><span>ft</span><input type="number" data-a="cu" id="cuWi" value="${Math.round(W%12)}" min="0" max="11"><span>in</span></div>
   ${one.sh==='round'?'':`<div class="fld"><span>Depth</span><input type="number" data-a="cu" id="cuDf" value="${Math.floor(H/12)}" min="0"><span>ft</span><input type="number" data-a="cu" id="cuDi" value="${Math.round(H%12)}" min="0" max="11"><span>in</span></div>`}
   <div class="fld"><span>Seats</span><input type="number" data-a="cu" id="cuS" value="${one.st|0}" min="0" max="40"></div></div>`}
+ if(one&&d.k==='wall')h+=`<div class="fld"><span>Thickness</span><input type="number" data-a="thk" id="thk" value="${Dd(one)}" min="2" max="24"><span>in</span></div>`;
  if(one&&d.rs){const v=Wd(one);h+=`<div class="fld"><span>Length</span><input type="number" data-a="len" id="lf" value="${Math.floor(v/12)}" min="1" max="60"><span>ft</span><input type="number" data-a="len" id="li" value="${Math.round(v%12)}" min="0" max="11"><span>in</span></div>`}
  h+=`<h4>Repeat in a grid</h4><div class="rep"><label>Rows<input type="number" id="rr" value="1" min="1" max="30"></label><label>Columns<input type="number" id="rc" value="3" min="1" max="30"></label><label>Gap, ft<input type="number" id="rg" value="3" min="0" step="0.5"></label></div><button class="pri full" data-a="rep">Repeat selection</button>`;
  h+=`<div class="row2"><button data-a="dup">Duplicate</button><button data-a="del">Delete</button></div>`;
@@ -360,6 +365,7 @@ $('#insp').addEventListener('change',e=>{const a=e.target.dataset.a;const L=selI
  if(a==='ex'){mark();L.forEach(o=>o.ex=e.target.checked);done()}
  if(a==='cu'){const o=L[0];mark();o.nm=$('#cuN').value.trim().slice(0,40);o.w=Math.max(6,Math.min(720,(+$('#cuWf').value||0)*12+(+$('#cuWi').value||0)));
   if($('#cuDf'))o.d=Math.max(6,Math.min(720,(+$('#cuDf').value||0)*12+(+$('#cuDi').value||0)));o.st=Math.max(0,Math.min(40,+$('#cuS').value|0));save();req();lastSig='';return}
+ if(a==='thk'){const o=L[0];mark();o.d=Math.max(2,Math.min(24,+e.target.value||6));done();return}
  if(a==='len'){const v=(+$('#lf').value||0)*12+(+$('#li').value||0);const o=L[0];mark();o.w=Math.max(D[o.t].k==='booth'?36:24,Math.min(720,v));done()}});
 function done(){save();insp();req()}
 
@@ -500,7 +506,7 @@ $('#bFit').onclick=fit;$('#bUndo').onclick=doUndo;$('#bRedo').onclick=doRedo;
 $('#bClear').onclick=()=>{if(!items.length)return;mark();items=[];sel.clear();done()};
 $('#bOpen').onclick=()=>$('#fJson').click();
 function load(o){if(!o||!Array.isArray(o.items))throw 0;
- items=o.items.filter(i=>i&&D[i.t]).map(i=>{const n={id:0,t:i.t,x:+i.x||0,y:+i.y||0,r:+i.r||0};if(D[i.t].rs)n.w=Math.max(24,Math.min(720,+i.w||D[i.t].w));if(i.ch===false)n.ch=false;if(i.ex)n.ex=true;if(i.t==='cust'){n.nm=String(i.nm||'Custom piece').slice(0,40);n.cat=['table','seat','other'].includes(i.cat)?i.cat:'other';n.sh=i.sh==='round'?'round':'rect';n.w=Math.max(6,Math.min(720,+i.w||36));n.d=Math.max(6,Math.min(720,+i.d||36));n.st=Math.max(0,Math.min(40,i.st|0))}return n});
+ items=o.items.filter(i=>i&&D[i.t]).map(i=>{const n={id:0,t:i.t,x:+i.x||0,y:+i.y||0,r:+i.r||0};if(D[i.t].rs)n.w=Math.max(24,Math.min(720,+i.w||D[i.t].w));if(i.ch===false)n.ch=false;if(i.ex)n.ex=true;if(i.t==='kwall')n.d=Math.max(2,Math.min(24,+i.d||6));if(i.t==='cust'){n.nm=String(i.nm||'Custom piece').slice(0,40);n.cat=['table','seat','other'].includes(i.cat)?i.cat:'other';n.sh=i.sh==='round'?'round':'rect';n.w=Math.max(6,Math.min(720,+i.w||36));n.d=Math.max(6,Math.min(720,+i.d||36));n.st=Math.max(0,Math.min(40,i.st|0))}return n});
  items.forEach((n,i)=>n.id=i+1);nid=items.length+1;
  const p=o.plan;plan=p&&typeof p.src==='string'&&(/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(p.src)||(P&&p.src===P.plan))?{src:p.src,w:+p.w,h:+p.h,s:+p.s,op:Math.min(1,Math.max(.15,+p.op||1)),cal:!!p.cal}:null;
  room=!!o.room;sel.clear();renderPlan()}
